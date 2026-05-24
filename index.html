@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>LRK Secure Admin Login</title>
+
+<!-- Firebase SDK -->
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+
+<style>
+
+/* =========================
+   GLOBAL STYLING
+========================= */
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:Arial, sans-serif;
+}
+
+body{
+
+    background:
+    linear-gradient(135deg,#120b25,#4c1d95);
+
+    min-height:100vh;
+
+    display:flex;
+
+    justify-content:center;
+
+    align-items:center;
+
+    overflow:hidden;
+}
+
+/* =========================
+   ANIMATED BACKGROUND
+========================= */
+
+.bg-animation{
+
+    position:absolute;
+
+    width:100%;
+
+    height:100%;
+
+    overflow:hidden;
+
+    z-index:0;
+}
+
+.circle{
+
+    position:absolute;
+
+    border-radius:50%;
+
+    background:rgba(255,255,255,0.05);
+
+    animation:float 10s infinite linear;
+}
+
+.circle:nth-child(1){
+    width:200px;
+    height:200px;
+    left:10%;
+    top:20%;
+}
+
+.circle:nth-child(2){
+    width:300px;
+    height:300px;
+    right:10%;
+    bottom:10%;
+}
+
+@keyframes float{
+
+    0%{
+        transform:translateY(0px);
+    }
+
+    50%{
+        transform:translateY(-30px);
+    }
+
+    100%{
+        transform:translateY(0px);
+    }
+}
+
+/* =========================
+   LOGIN CARD
+========================= */
+
+.login-box{
+
+    position:relative;
+
+    z-index:2;
+
+    width:90%;
+
+    max-width:400px;
+
+    background:rgba(255,255,255,0.08);
+
+    backdrop-filter:blur(20px);
+
+    padding:35px;
+
+    border-radius:20px;
+
+    box-shadow:0 0 30px rgba(0,0,0,0.4);
+
+    color:white;
+}
+
+.logo{
+
+    text-align:center;
+
+    font-size:28px;
+
+    font-weight:bold;
+
+    margin-bottom:10px;
+}
+
+.subtitle{
+
+    text-align:center;
+
+    opacity:0.8;
+
+    margin-bottom:25px;
+}
+
+.input-box{
+
+    margin-bottom:18px;
+}
+
+.input-box input{
+
+    width:100%;
+
+    padding:14px;
+
+    border:none;
+
+    outline:none;
+
+    border-radius:12px;
+
+    background:rgba(255,255,255,0.15);
+
+    color:white;
+
+    font-size:16px;
+}
+
+.input-box input::placeholder{
+    color:#ddd;
+}
+
+/* =========================
+   BUTTONS
+========================= */
+
+button{
+
+    width:100%;
+
+    padding:14px;
+
+    border:none;
+
+    border-radius:12px;
+
+    background:#8b5cf6;
+
+    color:white;
+
+    font-size:16px;
+
+    cursor:pointer;
+
+    transition:0.3s;
+
+    margin-top:10px;
+}
+
+button:hover{
+    background:#7c3aed;
+}
+
+/* =========================
+   MESSAGE BOX
+========================= */
+
+#message{
+
+    margin-top:15px;
+
+    text-align:center;
+
+    font-size:14px;
+}
+
+/* =========================
+   LOADER
+========================= */
+
+.loader{
+
+    display:none;
+
+    justify-content:center;
+
+    margin-top:20px;
+}
+
+.spinner{
+
+    width:45px;
+
+    height:45px;
+
+    border:5px solid rgba(255,255,255,0.2);
+
+    border-top:5px solid white;
+
+    border-radius:50%;
+
+    animation:spin 1s linear infinite;
+}
+
+@keyframes spin{
+
+    100%{
+        transform:rotate(360deg);
+    }
+}
+
+/* =========================
+   DASHBOARD DEMO
+========================= */
+
+.dashboard{
+
+    display:none;
+
+    position:relative;
+
+    z-index:2;
+
+    width:95%;
+
+    max-width:1100px;
+
+    background:rgba(255,255,255,0.08);
+
+    backdrop-filter:blur(20px);
+
+    padding:30px;
+
+    border-radius:20px;
+
+    color:white;
+}
+
+.dashboard-header{
+
+    display:flex;
+
+    justify-content:space-between;
+
+    align-items:center;
+
+    margin-bottom:25px;
+}
+
+.dashboard-title{
+
+    font-size:28px;
+
+    font-weight:bold;
+}
+
+.admin-info{
+
+    opacity:0.8;
+}
+
+/* =========================
+   CARDS
+========================= */
+
+.card-grid{
+
+    display:grid;
+
+    grid-template-columns:
+    repeat(auto-fit,minmax(220px,1fr));
+
+    gap:20px;
+}
+
+.card{
+
+    background:rgba(255,255,255,0.08);
+
+    padding:20px;
+
+    border-radius:15px;
+}
+
+.card h3{
+    margin-bottom:10px;
+}
+
+/* =========================
+   MOBILE
+========================= */
+
+@media(max-width:600px){
+
+    .dashboard-header{
+
+        flex-direction:column;
+
+        gap:15px;
+    }
+}
+
+</style>
+
+</head>
+
+<body>
+
+<!-- Background -->
+
+<div class="bg-animation">
+
+    <div class="circle"></div>
+
+    <div class="circle"></div>
+
+</div>
+
+<!-- LOGIN SECTION -->
+
+<div class="login-box" id="loginSection">
+
+    <div class="logo">
+        LRK Administration Core
+    </div>
+
+    <div class="subtitle">
+        Secure Firebase OTP Login
+    </div>
+
+    <!-- Mobile Number -->
+
+    <div class="input-box">
+
+        <input
+            type="text"
+            id="phone"
+            placeholder="+91XXXXXXXXXX"
+        >
+
+    </div>
+
+    <!-- Recaptcha -->
+
+    <div id="recaptcha-container"></div>
+
+    <!-- Send OTP -->
+
+    <button id="sendOtpBtn">
+        Send OTP
+    </button>
+
+    <!-- OTP -->
+
+    <div class="input-box">
+
+        <input
+            type="text"
+            id="otp"
+            placeholder="Enter OTP"
+        >
+
+    </div>
+
+    <!-- Verify -->
+
+    <button id="verifyBtn">
+        Verify & Login
+    </button>
+
+    <!-- Loader -->
+
+    <div class="loader" id="loader">
+
+        <div class="spinner"></div>
+
+    </div>
+
+    <!-- Message -->
+
+    <div id="message"></div>
+
+</div>
+
+<!-- DASHBOARD -->
+
+<div class="dashboard" id="dashboard">
+
+    <div class="dashboard-header">
+
+        <div>
+
+            <div class="dashboard-title">
+                LRK ERP Dashboard
+            </div>
+
+            <div class="admin-info" id="adminNumber">
+            </div>
+
+        </div>
+
+        <button onclick="logout()">
+            Logout
+        </button>
+
+    </div>
+
+    <div class="card-grid">
+
+        <div class="card">
+            <h3>Total Students</h3>
+            <p>1,250</p>
+        </div>
+
+        <div class="card">
+            <h3>Fees Collected</h3>
+            <p>₹4,85,000</p>
+        </div>
+
+        <div class="card">
+            <h3>Pending Fees</h3>
+            <p>₹72,000</p>
+        </div>
+
+        <div class="card">
+            <h3>Today's Admissions</h3>
+            <p>18</p>
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+
+/* ==========================================
+   FIREBASE CONFIG
+========================================== */
+
+const firebaseConfig = {
+
+    apiKey: "YOUR_API_KEY",
+
+    authDomain: "YOUR_PROJECT.firebaseapp.com",
+
+    projectId: "YOUR_PROJECT_ID",
+
+    storageBucket: "YOUR.appspot.com",
+
+    messagingSenderId: "XXXX",
+
+    appId: "XXXX"
+};
+
+firebase.initializeApp(firebaseConfig);
+
+const auth = firebase.auth();
+
+/* ==========================================
+   AUTHORIZED ADMIN NUMBER
+   Future me multiple numbers array bana sakte ho
+========================================== */
+
+const AUTHORIZED_NUMBER = "+919999999999";
+
+/* ==========================================
+   ELEMENTS
+========================================== */
+
+const sendOtpBtn =
+document.getElementById("sendOtpBtn");
+
+const verifyBtn =
+document.getElementById("verifyBtn");
+
+const messageBox =
+document.getElementById("message");
+
+const loader =
+document.getElementById("loader");
+
+const dashboard =
+document.getElementById("dashboard");
+
+const loginSection =
+document.getElementById("loginSection");
+
+/* ==========================================
+   MESSAGE FUNCTION
+========================================== */
+
+function showMessage(msg,color="#fff"){
+
+    messageBox.innerHTML = msg;
+
+    messageBox.style.color = color;
+}
+
+/* ==========================================
+   LOADER
+========================================== */
+
+function showLoader(){
+
+    loader.style.display = "flex";
+}
+
+function hideLoader(){
+
+    loader.style.display = "none";
+}
+
+/* ==========================================
+   RECAPTCHA
+========================================== */
+
+window.recaptchaVerifier =
+new firebase.auth.RecaptchaVerifier(
+    'recaptcha-container',
+    {
+        size:'normal'
+    }
+);
+
+/* ==========================================
+   SEND OTP
+========================================== */
+
+let confirmationResult;
+
+sendOtpBtn.addEventListener(
+"click",
+async ()=>{
+
+    const phone =
+    document.getElementById("phone").value.trim();
+
+    // Validation
+
+    if(phone === ""){
+
+        showMessage(
+            "Mobile number required",
+            "yellow"
+        );
+
+        return;
+    }
+
+    if(!phone.startsWith("+91")){
+
+        showMessage(
+            "Use +91 format",
+            "yellow"
+        );
+
+        return;
+    }
+
+    if(phone.length < 13){
+
+        showMessage(
+            "Invalid number",
+            "yellow"
+        );
+
+        return;
+    }
+
+    try{
+
+        showLoader();
+
+        confirmationResult =
+        await auth.signInWithPhoneNumber(
+            phone,
+            window.recaptchaVerifier
+        );
+
+        hideLoader();
+
+        showMessage(
+            "OTP Sent Successfully",
+            "#00ff95"
+        );
+
+    }catch(error){
+
+        hideLoader();
+
+        console.log(error);
+
+        showMessage(
+            error.message,
+            "red"
+        );
+    }
+});
+
+/* ==========================================
+   VERIFY OTP
+========================================== */
+
+verifyBtn.addEventListener(
+"click",
+async ()=>{
+
+    const otp =
+    document.getElementById("otp").value.trim();
+
+    if(otp.length < 6){
+
+        showMessage(
+            "Enter valid OTP",
+            "yellow"
+        );
+
+        return;
+    }
+
+    try{
+
+        showLoader();
+
+        const result =
+        await confirmationResult.confirm(otp);
+
+        const user = result.user;
+
+        // =====================================
+        // AUTHORIZED ADMIN CHECK
+        // =====================================
+
+        if(user.phoneNumber !== AUTHORIZED_NUMBER){
+
+            await auth.signOut();
+
+            hideLoader();
+
+            showMessage(
+                "Unauthorized Admin",
+                "red"
+            );
+
+            return;
+        }
+
+        // =====================================
+        // SESSION SAVE
+        // =====================================
+
+        localStorage.setItem(
+            "adminLogin",
+            "true"
+        );
+
+        localStorage.setItem(
+            "adminPhone",
+            user.phoneNumber
+        );
+
+        localStorage.setItem(
+            "lastActivity",
+            Date.now()
+        );
+
+        hideLoader();
+
+        showMessage(
+            "Login Successful",
+            "#00ff95"
+        );
+
+        // Dashboard Open
+
+        openDashboard();
+
+    }catch(error){
+
+        hideLoader();
+
+        console.log(error);
+
+        showMessage(
+            "Invalid OTP",
+            "red"
+        );
+    }
+});
+
+/* ==========================================
+   OPEN DASHBOARD
+========================================== */
+
+function openDashboard(){
+
+    loginSection.style.display = "none";
+
+    dashboard.style.display = "block";
+
+    document.getElementById(
+        "adminNumber"
+    ).innerHTML =
+    "Logged in as: " +
+    localStorage.getItem("adminPhone");
+}
+
+/* ==========================================
+   SESSION CHECK
+========================================== */
+
+firebase.auth().onAuthStateChanged(
+(user)=>{
+
+    if(user){
+
+        openDashboard();
+
+    }else{
+
+        dashboard.style.display = "none";
+
+        loginSection.style.display = "block";
+    }
+});
+
+/* ==========================================
+   AUTO LOGOUT AFTER INACTIVITY
+========================================== */
+
+let inactivityTime = 10 * 60 * 1000;
+
+let inactivityTimer;
+
+function resetTimer(){
+
+    localStorage.setItem(
+        "lastActivity",
+        Date.now()
+    );
+
+    clearTimeout(inactivityTimer);
+
+    inactivityTimer =
+    setTimeout(()=>{
+
+        logout();
+
+    }, inactivityTime);
+}
+
+window.onload = resetTimer;
+
+document.onmousemove = resetTimer;
+
+document.onkeypress = resetTimer;
+
+document.onclick = resetTimer;
+
+/* ==========================================
+   LOGOUT
+========================================== */
+
+async function logout(){
+
+    await auth.signOut();
+
+    localStorage.clear();
+
+    location.reload();
+}
+
+/* ==========================================
+   PAGE REFRESH SESSION
+========================================== */
+
+window.addEventListener(
+"load",
+()=>{
+
+    const loggedIn =
+    localStorage.getItem("adminLogin");
+
+    if(loggedIn === "true"){
+
+        const phone =
+        localStorage.getItem("adminPhone");
+
+        document.getElementById(
+            "adminNumber"
+        ).innerHTML =
+        "Logged in as: " + phone;
+    }
+});
+
+</script>
+
+</body>
+  </html>
